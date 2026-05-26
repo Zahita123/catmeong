@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animal Shelter - Auto Email System</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- SDK EmailJS (Wajib untuk kirim email otomatis) -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+    <style>
+        /* =========================================
+           VARIABLES & RESET
+           ========================================= */
+        :root {
+            --primary: #FF8C42;
+            --secondary: #4C5C68;
+            --accent: #FF3C83;
+            --dark: #1A1A2E;
+            --light: #F3F4F6;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow-3d: 0 10px 30px rgba(0,0,0,0.15), 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--light);
+            color: var(--dark);
+            overflow-x: hidden;
+            perspective: 1000px;
+        }
+
+        body::before {
+            content: ''; position: fixed; top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle at center, rgba(255,140,66,0.05) 0%, transparent 50%);
+            z-index: -1; animation: rotateBg 20s linear infinite;
+        }
+        @keyframes rotateBg { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+        img { width: 100%; display: block; object-fit: cover; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* =========================================
+           HEADER
+           ========================================= */
+        header {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 1200px;
+            background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border); border-radius: 20px; padding: 15px 30px;
+            z-index: 1000; display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        .logo { font-size: 1.8rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .logo i { color: var(--primary); }
+        .nav-links { display: flex; gap: 30px; }
+        .nav-links a { font-weight: 600; position: relative; }
+        .nav-links a::after { content: ''; position: absolute; width: 0; height: 3px; bottom: -5px; left: 0; background: var(--primary); transition: width 0.3s; }
+        .nav-links a:hover::after { width: 100%; }
+
+        /* =========================================
+           HERO
+           ========================================= */
+        .hero {
+            height: 100vh; display: flex; align-items: center; position: relative;
+            overflow: hidden; border-bottom-left-radius: 50px; border-bottom-right-radius: 50px;
+        }
+        .hero-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('images/hero-bg.jpg') no-repeat center center/cover;
+            background-color: #333; filter: brightness(0.6); transform: scale(1.1); z-index: -1;
+        }
+        .hero-bg:not([style*="images/"]) { background-image: url('https://picsum.photos/seed/hero-placeholder/1920/1080'); }
+        .hero-content { color: #fff; z-index: 2; max-width: 800px; transform: translateZ(50px); text-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .hero h1 { font-size: 4rem; line-height: 1.1; margin-bottom: 20px; font-weight: 800; letter-spacing: -1px; }
+        .hero h1 span { color: var(--primary); display: inline-block; transform: skewX(-10deg); }
+        .hero p { font-size: 1.2rem; margin-bottom: 30px; opacity: 0.9; }
+
+        .btn-3d {
+            padding: 15px 40px; border-radius: 50px; font-weight: 700; color: white;
+            background: linear-gradient(135deg, var(--primary), var(--accent)); border: none;
+            cursor: pointer; position: relative; box-shadow: 0 10px 20px rgba(255, 60, 131, 0.4);
+            margin-right: 15px; display: inline-block; transition: transform 0.2s;
+        }
+        .btn-3d:active { transform: translateY(4px); }
+        .btn-outline-3d {
+            padding: 15px 40px; border-radius: 50px; font-weight: 700; background: transparent;
+            color: white; border: 2px solid white; cursor: pointer; backdrop-filter: blur(5px);
+            display: inline-block; transition: 0.3s;
+        }
+        .btn-outline-3d:hover { background: white; color: var(--dark); }
+
+        /* =========================================
+           CARDS & FORM
+           ========================================= */
+        .stats { margin-top: -60px; padding-bottom: 60px; position: relative; z-index: 10; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .stat-card { background: white; padding: 30px; border-radius: 20px; text-align: center; box-shadow: var(--shadow-3d); transition: transform 0.3s; border-bottom: 4px solid var(--primary); }
+        .stat-card:hover { transform: translateY(-10px); }
+        .stat-card i { font-size: 2.5rem; color: var(--primary); margin-bottom: 15px; background: rgba(255, 140, 66, 0.1); width: 70px; height: 70px; line-height: 70px; border-radius: 50%; }
+        .stat-card h3 { font-size: 2.5rem; font-weight: 800; }
+
+        .adopt-section { padding: 80px 0; }
+        .section-title { text-align: center; margin-bottom: 60px; }
+        .section-title h2 { font-size: 3rem; }
+
+        .pet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 40px; perspective: 1000px; }
+        .pet-card { background: white; border-radius: 20px; position: relative; transform-style: preserve-3d; box-shadow: var(--shadow-3d); cursor: pointer; transition: transform 0.1s; }
+        .pet-image-wrapper { height: 300px; overflow: hidden; border-radius: 20px 20px 0 0; position: relative; }
+        .pet-card:hover .pet-image-wrapper img { transform: scale(1.1); transition: transform 0.5s; }
+        .pet-info { padding: 25px; transform: translateZ(30px); background: white; border-radius: 0 0 20px 20px; position: relative; z-index: 2; }
+        .pet-name { font-size: 1.8rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .gender-icon { font-size: 1.2rem; padding: 8px; border-radius: 50%; background: #f0f0f0; color: var(--secondary); }
+        .adopt-btn { width: 100%; padding: 12px; background: var(--dark); color: white; border: none; border-radius: 12px; font-weight: 600; margin-top: 15px; cursor: pointer; transition: 0.3s; }
+        .adopt-btn:hover { background: var(--primary); box-shadow: 0 5px 15px rgba(255, 140, 66, 0.4); }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px);
+            z-index: 2000; display: flex; justify-content: center; align-items: center;
+            opacity: 0; visibility: hidden; transition: all 0.4s ease;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-box {
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px);
+            padding: 40px; border-radius: 30px; text-align: center;
+            width: 90%; max-width: 500px;
+            transform: scale(0.7); transition: all 0.4s;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.5);
+        }
+        .modal-overlay.active .modal-box { transform: scale(1); }
+
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 8px; color: var(--dark); font-size: 0.9rem; }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 12px 15px; border: 2px solid #eee; border-radius: 12px;
+            font-family: inherit; font-size: 1rem; transition: 0.3s; background: #f9f9f9;
+        }
+        .form-group input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(255, 140, 66, 0.1); }
+        .selected-pet { background: #fff0e6; color: var(--primary); padding: 10px; border-radius: 10px; font-weight: 700; margin-bottom: 20px; display: inline-block; }
+        
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid #f3f3f3; border-top: 4px solid var(--primary);
+            border-radius: 50%; width: 40px; height: 40px;
+            animation: spin 1s linear infinite; margin: 0 auto 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .volunteer-section { padding: 100px 0; background: linear-gradient(to right, #fff 50%, var(--light) 50%); overflow: hidden; }
+        .volunteer-container { display: flex; align-items: center; gap: 50px; }
+        .volunteer-img-box { flex: 1; transform-style: preserve-3d; }
+        .volunteer-img-box img { border-radius: 30px; box-shadow: 20px 20px 60px rgba(0,0,0,0.2); transition: transform 0.5s; }
+        .volunteer-img-box:hover img { transform: rotateY(-5deg) rotateX(5deg); }
+        .volunteer-content { flex: 1; }
+
+        footer { background: var(--dark); color: white; padding: 80px 0 30px; border-top-left-radius: 50px; border-top-right-radius: 50px; }
+        .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 40px; margin-bottom: 50px; }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; } header { width: 95%; padding: 15px; } .hero h1 { font-size: 2.2rem; } .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo"><i class="fas fa-paw"></i> PetShelter</div>
+        <nav>
+            <ul class="nav-links">
+                <li><a href="#home">Home</a></li>
+                <li><a href="#adopt">Adopt</a></li>
+                <li><a href="#volunteer">Volunteer</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <section id="home" class="hero">
+        <div class="hero-bg" id="parallaxBg"></div>
+        <div class="container hero-content">
+            <h1>Give Them <br><span>Second Chance</span></h1>
+            <p>Rumah bagi mereka yang terlupakan. Formulir adopsi akan terkirim otomatis ke Admin.</p>
+            <div>
+                <a href="#adopt" class="btn-3d">Adopt Now</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="adopt" class="container adopt-section">
+        <div class="section-title">
+            <h2>Meet Our <span style="color:var(--primary)">Friends</span></h2>
+        </div>
+        <div class="pet-grid">
+            <div class="pet-card" data-tilt>
+                <div class="pet-image-wrapper">
+                    <img src="images/loki.jpg" alt="Loki" onerror="this.src='https://i.ibb.co.com/ymNChRG9/Loki.jpg'">
+                </div>
+                <div class="pet-info">
+                    <div class="pet-name">Loki <i class="fas fa-mars gender-icon"></i></div>
+                    <button class="adopt-btn" onclick="openForm('Loki')">Adopt Me</button>
+                </div>
+            </div>
+            <div class="pet-card" data-tilt>
+                <div class="pet-image-wrapper">
+                    <img src="images/sassy.jpg" alt="Sassy" onerror="this.src='https://i.ibb.co.com/s9yvJ8SW/sassy.jpg'">
+                </div>
+                <div class="pet-info">
+                    <div class="pet-name">Sassy <i class="fas fa-venus gender-icon" style="color: var(--accent);"></i></div>
+                    <button class="adopt-btn" onclick="openForm('Sassy')">Adopt Me</button>
+                </div>
+            </div>
+            <div class="pet-card" data-tilt>
+                <div class="pet-image-wrapper">
+                    <img src="images/max.jpg" alt="Max" onerror="this.src='https://i.ibb.co.com/zC5mV7b/max.jpg'">
+                </div>
+                <div class="pet-info">
+                    <div class="pet-name">Max <i class="fas fa-mars gender-icon"></i></div>
+                    <button class="adopt-btn" onclick="openForm('Max')">Adopt Me</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Volunteer -->
+    <section id="volunteer" class="volunteer-section">
+        <div class="container volunteer-container">
+            <div class="volunteer-img-box">
+                <img src="images/volunteer.jpg" alt="Volunteer" onerror="this.src='https://i.ibb.co.com/1tMMDzmp/volounter.jpg'">
+            </div>
+            <div class="volunteer-content">
+                <h2>Be A <span style="color:var(--primary)">Volunteer</span></h2>
+                <p style="margin-bottom: 20px; color: #666;">Bantu kami merawat hewan-hewan ini.</p>
+                <button class="btn-3d" onclick="openForm('Volunteer')">Daftar Sekarang</button>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container footer-grid">
+            <div>
+                <div class="logo" style="margin-bottom: 20px; color:white;"><i class="fas fa-paw" style="color:var(--primary);"></i> PetShelter</div>
+                <p style="opacity: 0.7;">Memberikan rumah dan cinta untuk hewan yang membutuhkan.</p>
+            </div>
+            <div>
+                <h3 style="margin-bottom: 20px;">Email Admin</h3>
+                <p>mbakzahira4@gmail.com</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- FORM MODAL -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal-box">
+            <h2 id="modalTitle">Formulir Adopsi</h2>
+            <div class="selected-pet">Target: <span id="petDisplay">...</span></div>
+            
+            <form id="contactForm">
+                <div class="form-group">
+                    <label>Nama Lengkap</label>
+                    <input type="text" name="name" required placeholder="Nama Anda">
+                </div>
+                <div class="form-group">
+                    <label>Alamat Lengkap</label>
+                    <input type="text" name="address" required placeholder="Alamat tinggal">
+                </div>
+                <div class="form-group">
+                    <label>Nomor WhatsApp</label>
+                    <input type="text" name="wa" required placeholder="08xxxxxxxxxx">
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="button" class="btn-outline-3d" style="color:#666; border-color:#ddd;" onclick="closeModal()">Batal</button>
+                    <button type="submit" class="btn-3d" style="flex:1;">Kirim Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SUCCESS MODAL -->
+    <div class="modal-overlay" id="successModal">
+        <div class="modal-box">
+            <div style="font-size: 4rem; margin-bottom: 20px;">✅</div>
+            <h2>Berhasil Terkirim!</h2>
+            <p style="margin-bottom: 20px; color: #666;">Data Anda sudah kami terima melalui email. Admin akan segera menghubungi WhatsApp Anda.</p>
+            <button class="btn-3d" onclick="closeSuccess()">Tutup</button>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURASI EMAILJS (ISI DARI DASHBOARD EMAILJS ANDA) ---
+        // 1. PUBLIC KEY (Akun -> General)
+        const PUBLIC_KEY = "wSC83SR1G69PxqRIW"; 
+        
+        // 2. SERVICE ID (Email Services -> Pilih Service Anda)
+        const SERVICE_ID = "service_sddb73o";
+
+        // 3. TEMPLATE ID (Email Templates -> Pilih Template Anda)
+        const TEMPLATE_ID = "template_thda1ed";
+
+        // Inisialisasi EmailJS
+        (function(){
+            emailjs.init(PUBLIC_KEY);
+        })();
+
+        // --- LOGIKA UI & INTERAKSI ---
+        const modal = document.getElementById('modal');
+        const successModal = document.getElementById('successModal');
+        const petDisplay = document.getElementById('petDisplay');
+        const form = document.getElementById('contactForm');
+
+        function openForm(petName) {
+            petDisplay.innerText = petName;
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+            form.reset();
+        }
+
+        function closeSuccess() {
+            successModal.classList.remove('active');
+        }
+
+        // --- LOGIKA PENGIRIMAN EMAIL ---
+        form.addEventListener('submit', function(event) {
+            event.preventDefault(); // Mencegah reload halaman
+
+            // Ubah tombol jadi loading (opsional visual)
+            const btn = form.querySelector('button[type="submit"]');
+            const originalText = btn.innerText;
+            btn.innerText = "Mengirim...";
+            btn.disabled = true;
+
+            // Siapkan parameter untuk dikirim ke Email Template
+            // Pastikan variabel {{name}}, {{address}}, {{wa}}, {{pet_name}} ADA di template EmailJS Anda
+            const templateParams = {
+                name: form.name.value,
+                address: form.address.value,
+                wa: form.wa.value,
+                pet_name: petDisplay.innerText
+            };
+
+            // Kirim via EmailJS
+            emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams)
+                .then(function() {
+                    // SUKSES
+                    console.log('SUCCESS!');
+                    closeModal();
+                    successModal.classList.add('active');
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }, function(error) {
+                    // GAGAL
+                    console.log('FAILED...', error);
+                    alert("Gagal mengirim email. Pastikan Anda sudah mengisi PUBLIC_KEY, SERVICE_ID, dan TEMPLATE_ID di kode HTML.");
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                });
+        });
+
+        // 3D Tilt & Parallax (Kode sebelumnya)
+        const cards = document.querySelectorAll('.pet-card');
+        cards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left; const y = e.clientY - rect.top;
+                const centerX = rect.width / 2; const centerY = rect.height / 2;
+                const rotateX = ((y - centerY) / centerY) * -10;
+                const rotateY = ((x - centerX) / centerX) * 10;
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+            });
+            card.addEventListener('mouseleave', () => { card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)`; });
+        });
+        window.addEventListener('scroll', () => {
+            const scrollValue = window.scrollY;
+            const heroBg = document.getElementById('parallaxBg');
+            heroBg.style.transform = `translateY(${scrollValue * 0.5}px) scale(1.1)`;
+        });
+    </script>
+</body>
+</html>
